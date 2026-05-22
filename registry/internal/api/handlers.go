@@ -9,6 +9,7 @@ import (
 	"github.com/NuranR/nexus/registry/internal/domain"
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/pgvector/pgvector-go"
 )
 
 type RegistryHandler struct {
@@ -79,4 +80,46 @@ func (h *RegistryHandler) RegisterServer(w http.ResponseWriter, r *http.Request)
 
 	w.WriteHeader(http.StatusCreated)
 	w.Write([]byte(fmt.Sprintf(`{"message": "Server %s registered successfully", "id": "%s"}`, req.Name, serverID)))
+}
+
+// pgvector cosine similarity search
+func searchToolsInDB(ctx context.Context, db *pgxpool.Pool, registryName string, embedding []float32) ([]domain.ToolSearchResult, error) {
+	query := `
+		SELECT
+			t.name,
+			t.description,
+			t.input_schema,
+			s.name AS server_name,
+			s.endpoint
+		FROM mcp_tools t
+		JOIN mcp_servers s ON t.server_id = s.id
+		WHERE s.registry_id = (SELECT id FROM registries WHERE name = $1)
+		  AND s.status = 'healthy'
+		ORDER BY t.embedding <=> $2
+		LIMIT 5;
+	`
+
+	// Convert Go float arrays to Postgres vectors
+	vec := pgvector.NewVector(embedding)
+
+	rows, err := db.Query(ctx, query, registryName, vec)
+	if err != nil {
+		return nil, fmt.Errorf("query failed: %w", err)
+	}
+	defer rows.Close()
+
+	var results []domain.ToolSearchResult
+	for rows.Next() {
+		var res domain.ToolSearchResult
+		if err := rows.Scan(&res.Name, &res.Description, &res.InputSchema, &res.ServerName, &res.Endpoint); err != nil {
+			return nil, fmt.Errorf("row scan failed: %w", err)
+		}
+		results = append(results, res)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("row iteration failed: %w", err)
+	}
+
+	return results, nil
 }

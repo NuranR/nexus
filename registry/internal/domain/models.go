@@ -16,3 +16,17 @@ type ToolRequest struct {
 	Description string          `json:"description"`
 	InputSchema json.RawMessage `json:"input_schema"`
 }
+
+// A single matched tool
+type ToolSearchResult struct {
+	Name        string          `json:"name"`
+	Description string          `json:"description"`
+	InputSchema json.RawMessage `json:"input_schema"`
+	ServerName  string          `json:"server_name"`
+	Endpoint    string          `json:"endpoint"`
+}
+
+// The final JSON sent to the agent
+type SearchResponse struct {
+	Tools []ToolSearchResult `json:"tools"`
+}
