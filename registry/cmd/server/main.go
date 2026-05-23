@@ -45,8 +45,11 @@ func main() {
 		w.Write([]byte(`{"status": "nexus is alive"}`))
 	})
 
-	// Add the AAIF registration endpoint
+	// AAIF registration endpoint
 	r.Post("/v0/registries/{registryId}/servers", handler.RegisterServer)
+
+	// Dynamic Tool Discovery endpoint
+	r.Get("/v0/registries/{registryId}/tools/search", handler.SearchTools)
 
 	// Start the Server
 	port := "8080"
