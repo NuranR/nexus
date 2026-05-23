@@ -7,6 +7,8 @@ services:
       POSTGRES_DB: nexus
     ports:
       - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
 
   embedder:
     build: ./embedder
@@ -26,3 +28,6 @@ services:
         condition: service_started
       embedder:
         condition: service_started
+
+volumes:
+  pgdata:
