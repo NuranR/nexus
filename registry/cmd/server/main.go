@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"os"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -16,20 +17,36 @@ import (
 
 func main() {
 	// Connect to PostgreSQL
-	dbURL := "postgres://user:password@localhost:5432/nexus"
+	dbURL := os.Getenv("DATABASE_URL")
+	if dbURL == "" {
+		// Fallback for local development
+		dbURL = "postgres://user:password@localhost:5432/nexus"
+	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
+	// Connect to the database with a retry loop
+	var pool *pgxpool.Pool
+	var err error
 
-	pool, err := pgxpool.New(ctx, dbURL)
+	maxRetries := 5
+	for i := 0; i < maxRetries; i++ {
+		pool, err = pgxpool.New(context.Background(), dbURL)
+		if err == nil {
+			// Ping the database to ensure it is accepting connections
+			err = pool.Ping(context.Background())
+			if err == nil {
+				break
+			}
+		}
+
+		fmt.Printf("Database not ready, retrying in 2 seconds... (%d/%d)\n", i+1, maxRetries)
+		time.Sleep(2 * time.Second)
+	}
+
 	if err != nil {
-		log.Fatalf("Unable to connect to database: %v\n", err)
+		log.Fatalf("Unable to connect to database after %d attempts: %v\n", maxRetries, err)
 	}
 	defer pool.Close()
 
-	if err := pool.Ping(ctx); err != nil {
-		log.Fatalf("Database ping failed: %v\n", err)
-	}
 	fmt.Println("✅ Connected to PostgreSQL")
 
 	// Initialize the handler
