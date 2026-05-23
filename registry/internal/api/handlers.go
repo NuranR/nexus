@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 
 	"github.com/NuranR/nexus/registry/internal/domain"
 	"github.com/go-chi/chi/v5"
@@ -148,7 +149,12 @@ func searchToolsInDB(ctx context.Context, db *pgxpool.Pool, registryName string,
 func fetchEmbedding(ctx context.Context, text string) ([]float32, error) {
 	reqBody, _ := json.Marshal(embedRequest{Prompt: text})
 
-	req, err := http.NewRequestWithContext(ctx, "POST", "http://localhost:8000/api/embeddings", bytes.NewBuffer(reqBody))
+	embedderURL := os.Getenv("EMBEDDER_URL")
+	if embedderURL == "" {
+		embedderURL = "http://localhost:8000/api/embeddings"
+	}
+
+	req, err := http.NewRequestWithContext(ctx, "POST", embedderURL, bytes.NewBuffer(reqBody))
 	if err != nil {
 		return nil, fmt.Errorf("failed to create request: %w", err)
 	}
