@@ -33,6 +33,16 @@ services:
     build: ./mcp-servers/stockfish
     ports:
       - "8081:8081"
+  
+  agent:
+    build: ./agent
+    environment:
+      - REGISTRY_URL=http://registry:8080/v0/registries/default/tools/search
+    env_file:
+      - ./agent/.env
+    depends_on:
+      registry:
+        condition: service_started
 
 volumes:
   pgdata:
