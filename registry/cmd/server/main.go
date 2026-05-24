@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/NuranR/nexus/registry/internal/api"
+	"github.com/NuranR/nexus/registry/internal/health"
 )
 
 func main() {
@@ -67,6 +68,9 @@ func main() {
 
 	// Dynamic Tool Discovery endpoint
 	r.Get("/v0/registries/{registryId}/tools/search", handler.SearchTools)
+
+	fmt.Println("⏱️  Starting background health monitor...")
+	health.StartChecker(pool)
 
 	// Start the Server
 	port := "8080"
