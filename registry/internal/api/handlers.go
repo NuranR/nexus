@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"time"
 
 	"github.com/NuranR/nexus/registry/internal/domain"
 	"github.com/go-chi/chi/v5"
@@ -37,6 +38,15 @@ func (h *RegistryHandler) RegisterServer(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
+	// Ping the server to check its initial health status
+	initialStatus := "unhealthy"
+	client := &http.Client{Timeout: 3 * time.Second}
+	respPing, errPing := client.Get(req.Endpoint)
+	if errPing == nil && respPing.StatusCode == http.StatusOK {
+		initialStatus = "healthy"
+		respPing.Body.Close()
+	}
+
 	// Start a database transaction
 	ctx := context.Background()
 	tx, err := h.DB.Begin(ctx)
@@ -50,11 +60,11 @@ func (h *RegistryHandler) RegisterServer(w http.ResponseWriter, r *http.Request)
 	var serverID string
 	err = tx.QueryRow(ctx, `
 			INSERT INTO mcp_servers (registry_id, name, description, endpoint, status)
-			VALUES ((SELECT id FROM registries WHERE name = $1), $2, $3, $4, 'healthy')
+			VALUES ((SELECT id FROM registries WHERE name = $1), $2, $3, $4, $5)
 			ON CONFLICT (registry_id, name) DO UPDATE 
-			SET endpoint = EXCLUDED.endpoint, status = 'healthy', description = EXCLUDED.description
+			SET endpoint = EXCLUDED.endpoint, status = $5, description = EXCLUDED.description
 			RETURNING id
-	`, registryID, req.Name, req.Description, req.Endpoint).Scan(&serverID)
+	`, registryID, req.Name, req.Description, req.Endpoint, initialStatus).Scan(&serverID)
 
 	if err != nil {
 		fmt.Printf("Error inserting server: %v\n", err)

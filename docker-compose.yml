@@ -29,5 +29,10 @@ services:
       embedder:
         condition: service_started
 
+  stockfish-node:
+    build: ./mcp-servers/stockfish
+    ports:
+      - "8081:8081"
+
 volumes:
   pgdata:
