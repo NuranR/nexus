@@ -34,6 +34,14 @@ services:
     ports:
       - "8081:8081"
   
+  web-node:
+    build: 
+      context: ./mcp-servers/web
+    ports:
+      - "8082:8082"
+    networks:
+      - default
+
   agent:
     build: ./agent
     environment:
