@@ -6,7 +6,7 @@ WORKDIR /app
 COPY server.py .
 
 # Install dependencies system-wide within the container using uv for speed
-RUN uv pip install --system fastapi uvicorn requests beautifulsoup4 duckduckgo-search pydantic
+RUN uv pip install --system fastapi uvicorn requests beautifulsoup4 ddgs pydantic
 
 EXPOSE 8082
 
