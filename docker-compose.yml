@@ -7,3 +7,50 @@ services:
       POSTGRES_DB: nexus
     ports:
       - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  embedder:
+    build: ./embedder
+    ports:
+      - "8000:8000"
+
+  registry:
+    build: 
+      context: ./registry
+    ports:
+      - "8080:8080"
+    environment:
+      - DATABASE_URL=postgres://user:password@postgres:5432/nexus
+      - EMBEDDER_URL=http://embedder:8000/api/embeddings
+    depends_on:
+      postgres:
+        condition: service_started
+      embedder:
+        condition: service_started
+
+  stockfish-node:
+    build: ./mcp-servers/stockfish
+    ports:
+      - "8081:8081"
+  
+  web-node:
+    build: 
+      context: ./mcp-servers/web
+    ports:
+      - "8082:8082"
+    networks:
+      - default
+
+  agent:
+    build: ./agent
+    environment:
+      - REGISTRY_URL=http://registry:8080/v0/registries/default/tools/search
+    env_file:
+      - ./agent/.env
+    depends_on:
+      registry:
+        condition: service_started
+
+volumes:
+  pgdata:

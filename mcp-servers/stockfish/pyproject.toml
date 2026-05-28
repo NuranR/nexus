@@ -1,0 +1,11 @@
+[project]
+name = "stockfish"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.136.1",
+    "python-chess>=1.999",
+    "uvicorn>=0.47.0",
+]
